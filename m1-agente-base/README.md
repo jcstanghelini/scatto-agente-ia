@@ -4,6 +4,20 @@ Primer checkpoint del proyecto: un agente que piensa con un System Prompt modula
 
 **Archivo entregable:** [`checkpoint1_juan_stanghelini.json`](checkpoint1_juan_stanghelini.json) (importar en n8n con *Import from File*).
 
+## Antes de importar
+
+El JSON se publicó sin datos personales. Después de importarlo en n8n hay que completar lo siguiente:
+
+| Dónde | Campo | Qué poner |
+|---|---|---|
+| consultar_faq | Document | Reemplazar `TU_SHEET_ID` por el ID de una planilla propia con columnas `tema`, `respuesta` y `estado` |
+| Log de observabilidad | To | Reemplazar `TU_EMAIL@ejemplo.com` por el mail que va a recibir los logs |
+| Nodo del modelo | Credential | Credencial propia del proveedor del modelo |
+| consultar_faq | Credential | Credencial de Google (Service Account u OAuth2) con acceso a la planilla |
+| Log de observabilidad | Credential | Credencial Gmail OAuth2 |
+
+Las credenciales no viajan en el export: n8n solo guarda su nombre, así que hay que seleccionarlas o crearlas al importar.
+
 ## Flujo
 
 ```mermaid
