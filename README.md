@@ -1,6 +1,6 @@
 # scatto-agente-ia
 
-Agente de atención al cliente para **Scatto**, marca argentina de soportes magnéticos MagSafe para rejilla de auto, construido en **n8n** con **Google Gemini**.
+Agente de atención al cliente para **Scatto**, marca argentina de soportes magnéticos MagSafe para rejilla de auto, construido en **n8n** con **Claude (Anthropic)**.
 
 Es el proyecto integrador de la carrera **AI Automation Avanzado** de Coderhouse. Es un solo agente que crece módulo a módulo: cada checkpoint importa el workflow anterior y le suma solo los nodos nuevos.
 
@@ -19,13 +19,15 @@ Es el proyecto integrador de la carrera **AI Automation Avanzado** de Coderhouse
 | Componente | Elección |
 |---|---|
 | Orquestador | n8n 2.43.4 self hosted (Docker en Windows), expuesto con ngrok |
-| Modelo | Google Gemini Flash vía nodo Google Gemini Chat Model |
+| Modelo | Claude Sonnet 5.5 vía nodo Anthropic Chat Model |
 | Base de conocimiento | Google Sheets ("FAQ Scatto", columnas tema, respuesta, estado) |
 | Observabilidad | Gmail (log por cada ejecución) |
 
-### Por qué Gemini y no GPT-4o o Claude
+### Modelo
 
-La consigna sugiere OpenAI o Anthropic de forma preferente. Elegí Gemini porque ya lo usaba en el curso anterior con el mismo caso de negocio, tiene un plan gratuito suficiente para la etapa de desarrollo y soporta tool calling en paralelo, que el agente aprovecha cuando una consulta toca varios temas. En las pruebas, la versión Flash Lite inventó un plazo de entrega (ver más abajo), así que el agente usa la versión Flash, que respeta mejor las instrucciones con herramientas sin cambiar el orden de costo.
+La consigna de M1 pide un modelo de OpenAI o Anthropic (GPT-4o o Claude 3.5 Sonnet). Claude 3.5 Sonnet ya no está disponible en el nodo Anthropic Chat Model de n8n, así que se usa el Sonnet actual, **Claude Sonnet 5.5**.
+
+La primera versión entregada de M1 usaba Google Gemini. Después de la devolución del checkpoint se migró a Claude, se repitieron las pruebas y se ajustó el System Message (ver [riesgos de M1](m1-agente-base/README.md#riesgos-detectados-y-cómo-se-mitigaron)).
 
 ## Autor
 

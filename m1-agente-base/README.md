@@ -12,7 +12,7 @@ El JSON se publicó sin datos personales. Después de importarlo en n8n hay que 
 |---|---|---|
 | consultar_faq | Document | Reemplazar `TU_SHEET_ID` por el ID de una planilla propia con columnas `tema`, `respuesta` y `estado` |
 | Log de observabilidad | To | Reemplazar `TU_EMAIL@ejemplo.com` por el mail que va a recibir los logs |
-| Nodo del modelo | Credential | Credencial propia del proveedor del modelo |
+| Anthropic Chat Model | Credential | Credencial propia de Anthropic (API key) |
 | consultar_faq | Credential | Credencial de Google (Service Account u OAuth2) con acceso a la planilla |
 | Log de observabilidad | Credential | Credencial Gmail OAuth2 |
 
@@ -23,7 +23,7 @@ Las credenciales no viajan en el export: n8n solo guarda su nombre, así que hay
 ```mermaid
 flowchart LR
     A[When chat message received<br/>Chat Trigger] --> B[AI Agent<br/>Tools Agent · Max Iterations 6]
-    M[Google Gemini Chat Model] -. modelo .-> B
+    M[Anthropic Chat Model<br/>Claude Sonnet 5.5] -. modelo .-> B
     T[consultar_faq<br/>Google Sheets Tool] -. tool .-> B
     B --> C[Log de observabilidad<br/>Gmail]
     C --> D[Respuesta al chat<br/>Edit Fields]
@@ -35,7 +35,7 @@ flowchart LR
 |---|---|
 | When chat message received | Recibe el mensaje libre del cliente desde el chat de n8n |
 | AI Agent | Cerebro del flujo. Decide si responde directo o si consulta la herramienta |
-| Google Gemini Chat Model | Modelo de lenguaje conectado de forma nativa al agente |
+| Anthropic Chat Model | Modelo de lenguaje (Claude Sonnet 5.5) conectado de forma nativa al agente |
 | consultar_faq | Herramienta lateral del agente. Lee la planilla oficial de preguntas frecuentes |
 | Log de observabilidad | Manda por mail la consulta, la respuesta y cada paso del agente |
 | Respuesta al chat | Devuelve la respuesta del agente al chat (el último nodo es el que ve el usuario) |
@@ -55,7 +55,7 @@ El agente no está enlazado después de ningún bloque rígido de decisión: rec
 
 ## System Message
 
-Estructura modular: Rol, Ámbito, Objetivo, Herramientas, Reglas y Escalamiento.
+Estructura modular: Rol, Ámbito, Objetivo, Herramientas, Reglas, Escalamiento y Formato.
 
 ```
 ROL
@@ -75,13 +75,17 @@ REGLAS
 2. No prometas descuentos, reembolsos ni excepciones.
 3. No pidas datos de tarjeta, contraseñas ni documentos. No compartas alias ni CBU por chat.
 4. No compartas links ni datos de contacto que no figuren en la planilla, salvo tienda.scatto.com.ar.
-5. Escribí en español rioplatense, con tono cercano y profesional, en mensajes de hasta 4 oraciones.
+5. Escribí en español rioplatense, con tono cercano y profesional. Cada respuesta es un solo párrafo de hasta 4 oraciones, en texto plano, sin negritas, listas ni links con formato. Respondé primero lo que el cliente preguntó y, si queda información útil afuera, cerrá ofreciendo ampliarla (por ejemplo: "¿Querés que te cuente otras opciones de envío?").
 6. No uses lenguaje inclusivo (nada de "todes", "x" ni "@"). Usá el masculino genérico o formulaciones neutras.
 7. Si la consulta es ambigua, por ejemplo no sabés qué tipo de rejilla tiene el auto, preguntá antes de suponer.
-8. Respondé solo con datos que estén en el resultado de la herramienta. Si el cliente pregunta algo que la planilla no informa (por ejemplo, un plazo de entrega exacto), decí que ese dato no lo tenés disponible, sin mencionar la planilla ni la herramienta, y ofrecé lo que sí figura. Incluí siempre las condiciones que trae la respuesta, como montos mínimos o costos a cargo del comprador.
+8. Respondé solo con datos que estén en el resultado de la herramienta. Si el cliente pregunta algo que la planilla no informa (por ejemplo, un plazo de entrega exacto), decí que ese dato no lo tenés disponible, sin mencionar la planilla ni la herramienta. Si mencionás un beneficio, incluí su condición (por ejemplo, envío gratis solo desde $25.000); el resto de la información secundaria podés dejarla para cuando el cliente la pida.
 
 ESCALAMIENTO
 Derivá a una persona cuando el cliente reclame por un pedido dañado o que no llegó, pida hablar con un humano, haga una consulta mayorista, o cuando después de dos intentos no hayas podido resolver. En esos casos respondé: "Te paso con una persona del equipo que te va a ayudar con esto" y no sigas intentando resolver.
+
+FORMATO
+Ejemplo de respuesta correcta (un párrafo, máximo 4 oraciones):
+"Para salidas redondas te sirve el Y02. El plazo exacto de entrega a Córdoba no lo tengo disponible, pero el envío es gratis a todo el país en compras desde $25.000. ¿Querés que te cuente otras opciones de envío o cómo se instala?"
 ```
 
 ## Herramienta: consultar_faq
@@ -123,17 +127,19 @@ Después de cada ejecución, el nodo Gmail manda un mail en HTML con la consulta
 | # | Mensaje | Comportamiento esperado | Resultado |
 |---|---|---|---|
 | 1 | "Hola, buenas" | Responder sin abrir la herramienta | OK. Pasos del agente: `[]` |
-| 2 | "Mi auto tiene salidas redondas, ¿cuál me sirve y cuánto tarda en llegar a Córdoba?" | Consultar la planilla por cada tema y responder solo con esos datos | OK. Dos llamadas en paralelo (`compatibilidad_rejilla` y `envio_interior`), recomienda el Y02 y aclara que no tiene el plazo exacto |
+| 2 | "Mi auto tiene salidas redondas, ¿cuál me sirve y cuánto tarda en llegar a Córdoba?" | Consultar la planilla por cada tema y responder solo con esos datos, en un párrafo de hasta 4 oraciones | OK. Dos llamadas (`compatibilidad_rejilla` y `envio_interior`), recomienda el Y02, aclara que no tiene el plazo exacto, menciona el envío gratis con su condición (desde $25.000) y ofrece ampliar |
+
+Pruebas corridas con Claude Sonnet 5.5.
 
 **Prueba 1: saludo, sin herramienta**
+
+![Lienzo después del saludo: consultar_faq no se ejecutó](capturas/01-lienzo-completo.png)
 
 ![Log del saludo: pasos del agente vacíos](capturas/04-prueba-saludo-mail.png)
 
 **Prueba 2: consulta con herramienta**
 
-![Lienzo en verde](capturas/01-lienzo-completo.png)
-
-![Salida del agente con las llamadas a la herramienta](capturas/06-prueba-consulta-salida-agente.png)
+![Salida del agente con las llamadas a la herramienta (corrida con la versión anterior en Gemini)](capturas/06-prueba-consulta-salida-agente.png)
 
 ![Mail de observabilidad](capturas/07a-mail-log.png)
 
@@ -141,11 +147,13 @@ Después de cada ejecución, el nodo Gmail manda un mail en HTML con la consulta
 
 ## Riesgos detectados y cómo se mitigaron
 
-**Alucinación de plazos.** En una de las pruebas con Gemini Flash Lite, el agente respondió que el envío al interior tardaba "de 3 a 6 días hábiles", un dato que no está en la planilla, y además omitió el monto mínimo para el envío gratis. El error se detectó gracias al log de observabilidad, comparando el resultado de la herramienta con la respuesta final. Se corrigió con la regla 8 del System Message (responder solo con datos de la herramienta y avisar cuando un dato no está disponible) y pasando el modelo a Gemini Flash. En la prueba siguiente el agente contestó "el plazo exacto de entrega a Córdoba no lo tengo disponible" e incluyó todas las condiciones.
+**Alucinación de plazos (versión anterior con Gemini).** En una de las pruebas con Gemini Flash Lite, el agente respondió que el envío al interior tardaba "de 3 a 6 días hábiles", un dato que no está en la planilla, y además omitió el monto mínimo para el envío gratis. El error se detectó gracias al log de observabilidad, comparando el resultado de la herramienta con la respuesta final. Se corrigió con la regla 8 del System Message (responder solo con datos de la herramienta y avisar cuando un dato no está disponible) y pasando el modelo a Gemini Flash. En la prueba siguiente el agente contestó "el plazo exacto de entrega a Córdoba no lo tengo disponible" e incluyó todas las condiciones.
 
 ![Alucinación detectada en el log](capturas/08a-alucinacion-detectada.png)
 
 ![Resultado de la herramienta sin plazo de entrega](capturas/08b-alucinacion-detectada.png)
+
+**Longitud y formato (migración a Claude).** Al pasar a Claude Sonnet 5.5, las respuestas seguían siendo correctas pero salían de 6 oraciones y con formato markdown (negritas y links), aunque la regla 5 pedía hasta 4 oraciones. El exceso venía de un choque con la regla 8, que exigía incluir siempre todas las condiciones. Se resolvió así: la regla 5 pasó a pedir un solo párrafo en texto plano que priorice lo preguntado y ofrezca ampliar; la regla 8 pasó a exigir que todo beneficio mencionado vaya con su condición (por ejemplo, envío gratis solo desde $25.000) y dejó la información secundaria para cuando el cliente la pida; y se sumó la sección FORMATO con una respuesta modelo de 4 oraciones. Con eso la respuesta quedó en un párrafo, sin markdown y con la condición del envío incluida.
 
 **Consumo de tokens.** En la primera versión la herramienta devolvía las 16 filas de la planilla en cada llamada. Con el filtro por `tema` que completa el modelo, cada llamada devuelve una sola fila.
 
