@@ -139,6 +139,8 @@ Pruebas corridas con Claude Sonnet 5.5.
 
 **Prueba 2: consulta con herramienta**
 
+![Lienzo después de la consulta con Claude: consultar_faq ejecutada dos veces y salida del agente en Logs](capturas/05-prueba-consulta-lienzo.png)
+
 ![Salida del agente con las llamadas a la herramienta (corrida con la versión anterior en Gemini)](capturas/06-prueba-consulta-salida-agente.png)
 
 ![Mail de observabilidad](capturas/07a-mail-log.png)
