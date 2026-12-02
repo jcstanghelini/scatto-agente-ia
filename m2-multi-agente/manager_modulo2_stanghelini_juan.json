@@ -1,0 +1,936 @@
+{
+  "name": "M2 Manager Scatto",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        992,
+        592
+      ],
+      "id": "edab80eb-58e8-4a88-8bbc-3a2665328a56",
+      "name": "When chat message received",
+      "webhookId": "93419e66-228a-4a43-9e33-2dea91799f6a"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "Sos el clasificador de intenciones de la atención al cliente de Scatto, marca argentina de soportes magnéticos MagSafe para rejilla de auto. No respondés al cliente: solo clasificás su mensaje en una de estas categorías cerradas.\n\nCONSULTA_PRODUCTO: preguntas sobre los soportes (modelos Clasico e Y02), compatibilidad con rejillas, celulares o fundas, instalación, envíos, formas de pago, devoluciones, garantía o dónde comprar.\nESTADO_PEDIDO: el cliente quiere saber cómo va un pedido que ya hizo (si se pagó, si se envió, el seguimiento).\nDERIVAR_HUMANO: reclamos (pedido dañado, no llegó, producto que no funciona), pedido explícito de hablar con una persona, consultas mayoristas o corporativas, o un mensaje que no podés clasificar con seguridad.\nFUERA_DE_ALCANCE: temas que no tienen relación con Scatto ni con sus productos.\n\nSi la categoría es ESTADO_PEDIDO y el mensaje trae un número de pedido, copialo en numero_pedido solo con los dígitos. Si no trae número, dejá numero_pedido vacío. En cualquier otra categoría, numero_pedido va vacío.\nAnte la duda entre dos categorías, elegí DERIVAR_HUMANO.",
+          "maxIterations": 3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1232,
+        592
+      ],
+      "id": "296e8134-58bd-4644-9f73-d44dc48f6a2d",
+      "name": "Clasificador"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "claude-haiku-5-5",
+          "mode": "list",
+          "cachedResultName": "Claude Haiku 5.5"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        1152,
+        816
+      ],
+      "id": "1c9afeaa-fd55-4fe8-93b3-1f954efe6562",
+      "name": "Modelo clasificador",
+      "credentials": {
+        "anthropicApi": {
+          "id": "cr0EWzgnE8sdiRCZ",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"categoria\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"CONSULTA_PRODUCTO\",\n        \"ESTADO_PEDIDO\",\n        \"DERIVAR_HUMANO\",\n        \"FUERA_DE_ALCANCE\"\n      ]\n    },\n    \"numero_pedido\": {\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"categoria\",\n    \"numero_pedido\"\n  ]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        1360,
+        816
+      ],
+      "id": "4f9867bd-6bc4-476c-ae95-7e85aeab8055",
+      "name": "Formato de clasificación"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "14505c16-8ff4-4225-bab6-47df8d895b00",
+                    "leftValue": "={{ $json.output.categoria }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "CONSULTA_PRODUCTO"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "CONSULTA_PRODUCTO"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f7bfe6b0-a620-4c30-9714-a62e2fac2e39",
+                    "leftValue": "={{ $json.output.categoria }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "ESTADO_PEDIDO"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "ESTADO_PEDIDO"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "bebcea6a-8fc4-4737-bc63-ecb99aa348a6",
+                    "leftValue": "={{ $json.output.categoria }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "DERIVAR_HUMANO"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "DERIVAR_HUMANO"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "2e762785-71ea-4a71-b2a9-c30b4fb10533",
+                    "leftValue": "={{ $json.output.categoria }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "FUERA_DE_ALCANCE"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "FUERA_DE_ALCANCE"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "SIN_CATEGORIA"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1552,
+        592
+      ],
+      "id": "9873dfd0-6503-4abc-9e0a-8ce0f8305fbc",
+      "name": "Enrutador"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a21372d0-132e-408e-badc-8f9bc9767912",
+              "name": "consulta",
+              "value": "={{ $('When chat message received').first().json.chatInput }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1872,
+        416
+      ],
+      "id": "bb9d5ad2-dbb3-4849-a497-d4760a84f4dd",
+      "name": "Limpieza datos FAQ"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "0hvNhZgI8SoSI68t",
+          "mode": "list",
+          "cachedResultName": "M2 Worker FAQ",
+          "cachedResultUrl": "/workflow/0hvNhZgI8SoSI68t"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "consulta": "={{ $json.consulta }}"
+          },
+          "matchingColumns": [
+            "consulta"
+          ],
+          "schema": [
+            {
+              "id": "consulta",
+              "displayName": "consulta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2096,
+        416
+      ],
+      "id": "b8555053-8991-418d-b3f9-a7dc2c4a3e18",
+      "name": "Llamar Worker FAQ"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8925c3b8-0c01-4257-85de-906bc0164726",
+              "name": "numero_pedido",
+              "value": "={{ $json.output.numero_pedido }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1872,
+        592
+      ],
+      "id": "55ee8992-1908-4ce2-8696-a7eb2f823ccf",
+      "name": "Limpieza datos pedido"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "LW4wDIt6ERLq7uDo",
+          "mode": "list",
+          "cachedResultName": "M2 Worker Pedido",
+          "cachedResultUrl": "/workflow/LW4wDIt6ERLq7uDo"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "numero_pedido": "={{ $json.numero_pedido }}"
+          },
+          "matchingColumns": [
+            "numero_pedido"
+          ],
+          "schema": [
+            {
+              "id": "numero_pedido",
+              "displayName": "numero_pedido",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2096,
+        592
+      ],
+      "id": "97db2c0c-e637-40ba-b3ad-a539916d7822",
+      "name": "Llamar Worker Pedido"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b9d9d471-766f-477c-a09c-0b3e6ca9c682",
+              "leftValue": "={{ $json.status }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              },
+              "rightValue": "error"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2320,
+        496
+      ],
+      "id": "04244d8a-d570-417b-a39c-3a3dfbcaa8ba",
+      "name": "¿Worker OK?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "24921049-3d3f-419a-b13c-367cfc8f0f34",
+              "name": "categoria",
+              "value": "={{ $('Clasificador').first().json.output.categoria }}",
+              "type": "string"
+            },
+            {
+              "id": "9786e60f-8133-41df-8b88-98129b4aa48c",
+              "name": "worker",
+              "value": "={{ $('Llamar Worker FAQ').isExecuted ? 'Worker FAQ' : ($('Llamar Worker Pedido').isExecuted ? 'Worker Pedido' : 'ninguno') }}",
+              "type": "string"
+            },
+            {
+              "id": "7ca2ea8e-f9c9-40a3-8c85-0ab29f769ff6",
+              "name": "entrada",
+              "value": "={{ $('Llamar Worker FAQ').isExecuted ? $('Limpieza datos FAQ').first().json.consulta : $('Limpieza datos pedido').first().json.numero_pedido }}",
+              "type": "string"
+            },
+            {
+              "id": "b23a81a0-0573-4c78-ba38-3c4bf8d19b73",
+              "name": "status",
+              "value": "={{ $json.status }}",
+              "type": "string"
+            },
+            {
+              "id": "73822a22-d0ed-491b-bf8d-16823a71e1ad",
+              "name": "respuesta",
+              "value": "={{ $json.data.respuesta }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2576,
+        416
+      ],
+      "id": "28f5fea7-5f8f-4339-a3b9-39c3d0b55e13",
+      "name": "Respuesta del Worker"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "af914c1f-c732-404b-9921-3ecede51cd34",
+              "name": "categoria",
+              "value": "FUERA_DE_ALCANCE",
+              "type": "string"
+            },
+            {
+              "id": "82cc6075-146f-4c7b-b4af-8bdd4e41d484",
+              "name": "worker",
+              "value": "ninguno",
+              "type": "string"
+            },
+            {
+              "id": "7ae3eb0e-395e-49cf-85d2-b671a39f94c1",
+              "name": "entrada",
+              "value": "={{ $('When chat message received').first().json.chatInput }}",
+              "type": "string"
+            },
+            {
+              "id": "23dadb3b-56f0-443e-a63c-061fea67e622",
+              "name": "status",
+              "value": "success",
+              "type": "string"
+            },
+            {
+              "id": "cb4e0b8f-9140-4794-ac61-e1c5d99a89f5",
+              "name": "respuesta",
+              "value": "Con eso no te puedo ayudar, porque lo mío son los soportes magnéticos MagSafe de Scatto. Si tenés dudas sobre los modelos, los envíos o los pagos, contame.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1792,
+        992
+      ],
+      "id": "eb5edfad-b7b4-47c8-be14-e594672124e3",
+      "name": "Respuesta fuera de alcance"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5839fdf8-de14-4a5f-9965-ffb217bf15b6",
+              "name": "motivo",
+              "value": "={{ $json.message || 'El cliente necesita atención de una persona (reclamo, pedido explícito, mayorista o mensaje dudoso)' }}",
+              "type": "string"
+            },
+            {
+              "id": "8b7378ce-be34-463c-91a7-369b413c595d",
+              "name": "worker",
+              "value": "={{ $('Llamar Worker FAQ').isExecuted ? 'Worker FAQ' : ($('Llamar Worker Pedido').isExecuted ? 'Worker Pedido' : 'ninguno') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2528,
+        880
+      ],
+      "id": "773f6267-d2c0-4d54-92ae-3cc924973c28",
+      "name": "Escalamiento"
+    },
+    {
+      "parameters": {
+        "sendTo": "TU_EMAIL@ejemplo.com",
+        "subject": "=Scatto: derivación a humano {{ $now.format('dd/MM HH:mm') }}",
+        "message": "=<p><b>Mensaje del cliente:</b> {{ $('When chat message received').first().json.chatInput }}</p>\n<p><b>Motivo:</b> {{ $json.motivo }}</p>\n<p><b>Worker:</b> {{ $json.worker }}</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2720,
+        880
+      ],
+      "id": "33a58fa9-1d6b-4903-b613-bc2ed0786902",
+      "name": "Aviso a supervisor",
+      "webhookId": "379ff0a0-08c9-4573-841d-e45ddae5e79f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GuIxL97qtS02s1e3",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2a72a057-dc04-40cd-85b8-1c9d8cafd4d6",
+              "name": "categoria",
+              "value": "={{ $('Clasificador').first().json.output.categoria }}",
+              "type": "string"
+            },
+            {
+              "id": "24121abf-9c9e-426c-9e6a-6699e47e3ecb",
+              "name": "worker",
+              "value": "={{ $('Escalamiento').first().json.worker }}",
+              "type": "string"
+            },
+            {
+              "id": "2357bcfb-26a5-4c23-ae6c-0e28e188ca5b",
+              "name": "entrada",
+              "value": "={{ $('When chat message received').first().json.chatInput }}",
+              "type": "string"
+            },
+            {
+              "id": "ce13db41-549a-4b6c-874a-1a750628ff95",
+              "name": "status",
+              "value": "derivado",
+              "type": "string"
+            },
+            {
+              "id": "4182665d-9854-4e04-8bce-7089b903dfe1",
+              "name": "respuesta",
+              "value": "Te paso con una persona del equipo que te va a ayudar con esto.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3104,
+        768
+      ],
+      "id": "a4bdad84-0189-4b7f-acc3-f493d80eb496",
+      "name": "Respuesta derivación"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3280,
+        576
+      ],
+      "id": "cac55edf-69e2-443a-81d0-9535bce864bc",
+      "name": "Resultado"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "TU_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "FAQ Scatto"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Log",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fecha": "={{ $now.format('yyyy-MM-dd HH:mm:ss') }}",
+            "categoria": "={{ $json.categoria }}",
+            "worker": "={{ $json.worker }}",
+            "entrada": "={{ $json.entrada }}",
+            "status": "={{ $json.status }}",
+            "respuesta": "={{ $json.respuesta }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "fecha",
+              "displayName": "fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "categoria",
+              "displayName": "categoria",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "worker",
+              "displayName": "worker",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "entrada",
+              "displayName": "entrada",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "respuesta",
+              "displayName": "respuesta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3504,
+        576
+      ],
+      "id": "046e550b-a48d-465a-b639-30a43e2937df",
+      "name": "Log de trazabilidad",
+      "credentials": {
+        "googleApi": {
+          "id": "BuV4Is556xyZRkWc",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6f346c47-f992-4313-911b-c213b73ffcbc",
+              "name": "output",
+              "value": "={{ $('Resultado').first().json.respuesta }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3728,
+        576
+      ],
+      "id": "685c316a-0747-409c-b15a-166b3e534f0e",
+      "name": "Respuesta al chat"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Clasificador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Modelo clasificador": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Clasificador",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formato de clasificación": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Clasificador",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clasificador": {
+      "main": [
+        [
+          {
+            "node": "Enrutador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrutador": {
+      "main": [
+        [
+          {
+            "node": "Limpieza datos FAQ",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Limpieza datos pedido",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Escalamiento",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta fuera de alcance",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Escalamiento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limpieza datos FAQ": {
+      "main": [
+        [
+          {
+            "node": "Llamar Worker FAQ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limpieza datos pedido": {
+      "main": [
+        [
+          {
+            "node": "Llamar Worker Pedido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Llamar Worker FAQ": {
+      "main": [
+        [
+          {
+            "node": "¿Worker OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Llamar Worker Pedido": {
+      "main": [
+        [
+          {
+            "node": "¿Worker OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Worker OK?": {
+      "main": [
+        [
+          {
+            "node": "Respuesta del Worker",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Escalamiento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escalamiento": {
+      "main": [
+        [
+          {
+            "node": "Aviso a supervisor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aviso a supervisor": {
+      "main": [
+        [
+          {
+            "node": "Respuesta derivación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respuesta del Worker": {
+      "main": [
+        [
+          {
+            "node": "Resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respuesta fuera de alcance": {
+      "main": [
+        [
+          {
+            "node": "Resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respuesta derivación": {
+      "main": [
+        [
+          {
+            "node": "Resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resultado": {
+      "main": [
+        [
+          {
+            "node": "Log de trazabilidad",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log de trazabilidad": {
+      "main": [
+        [
+          {
+            "node": "Respuesta al chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "e225260c-3c0e-4db4-a03a-7e6219e8fa24",
+  "meta": {
+    "instanceId": "205aeb0b1f8d771a571fb699fa6e635d56e4bb38df60f23bba87870cb24dae08"
+  },
+  "nodeGroups": [],
+  "id": "mdsamZR3zqxApPOm",
+  "tags": []
+}

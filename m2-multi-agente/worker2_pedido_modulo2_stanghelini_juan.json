@@ -1,0 +1,526 @@
+{
+  "name": "M2 Worker Pedido",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "numero_pedido"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -48,
+        384
+      ],
+      "id": "7d353aca-20df-4673-9898-4d025c0075eb",
+      "name": "Entrada del Worker"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9dff2c72-1a85-4fb1-91c3-88deb6f82fc9",
+              "leftValue": "={{ $json.numero_pedido }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        176,
+        384
+      ],
+      "id": "c545f313-2df1-4ad8-8bc7-7ee21f4aa10f",
+      "name": "¿Trae número?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "edd28ae1-5a32-4038-93d7-5cce6f769477",
+              "name": "status",
+              "value": "incomplete",
+              "type": "string"
+            },
+            {
+              "id": "93e5a2d0-1cd6-46e5-90ec-fbdebab9cce4",
+              "name": "data",
+              "value": "={{ { respuesta: 'Para revisar tu pedido necesito el número. ¿Me lo pasás? Lo encontrás en el mail de confirmación de la compra.' } }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        416,
+        608
+      ],
+      "id": "0d00f460-f57d-4fbe-b78f-be28c28b4e89",
+      "name": "Salida sin número"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.tiendanube.com/v1/7747275/orders",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.numero_pedido }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Scatto Bot n8n (TU_EMAIL@ejemplo.com)"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        416,
+        288
+      ],
+      "id": "24e6e7b1-2b85-44f3-a0c2-6c92f50d8a9c",
+      "name": "Buscar pedido en TiendaNube",
+      "alwaysOutputData": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "CLX9R05wlH9j1Wa2",
+          "name": "Header Auth account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6223819b-1542-45ef-96c9-0003a1ab8bb0",
+              "leftValue": "={{ String($json.number) }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "={{ String($('Entrada del Worker').first().json.numero_pedido) }}"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        656,
+        192
+      ],
+      "id": "86bcfe69-b5df-4a12-9dd3-05e248fe4e69",
+      "name": "¿Pedido encontrado?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "826c0168-4bd7-44b8-a4ad-7c1777f97bbc",
+              "name": "pedido",
+              "value": "={{ { numero: $json.number, estado_pago: $json.payment_status, estado_envio: $json.shipping_status, tracking: $json.shipping_tracking_number || null, productos: ($json.products || []).map(p => ({ nombre: p.name, cantidad: p.quantity })) } }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        80
+      ],
+      "id": "0eb1cbcd-1ede-469d-a576-4de773a75743",
+      "name": "Datos del pedido",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ 'Datos del pedido: ' + JSON.stringify($json.pedido) }}",
+        "options": {
+          "systemMessage": "Sos el asistente de atención al cliente de Scatto. Vas a recibir los datos de un pedido de la tienda en formato JSON y tenés que contarle al cliente cómo está su pedido.\nTraducí los estados al castellano: en estado_pago, paid es pagado, pending es pago pendiente, voided o refunded es anulado o reintegrado; en estado_envio, unpacked o unshipped es todavía no despachado, shipped o fulfilled es despachado, delivered es entregado.\nSi hay código de seguimiento, incluilo. Nombrá los productos y sus cantidades.\nUsá solo los datos recibidos, no inventes plazos ni fechas. Escribí en español rioplatense, en texto plano, en un solo párrafo de hasta 4 oraciones, sin negritas ni listas. No uses lenguaje inclusivo.",
+          "maxIterations": 3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1120,
+        80
+      ],
+      "id": "3f8afbb1-c22e-454f-b75d-3e6a2ed7197e",
+      "name": "Redactor pedido",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "claude-sonnet-5-5",
+          "mode": "list",
+          "cachedResultName": "Claude Sonnet 5.5"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        1136,
+        272
+      ],
+      "id": "6978bc77-9a9c-4e29-ba86-9821a9734a46",
+      "name": "Modelo redactor",
+      "credentials": {
+        "anthropicApi": {
+          "id": "cr0EWzgnE8sdiRCZ",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1b3e37af-c471-4d7c-9de8-8a724799ab3e",
+              "name": "status",
+              "value": "success",
+              "type": "string"
+            },
+            {
+              "id": "f7641ebe-2cc1-4b4d-b5b8-3c67a5b5ad71",
+              "name": "data",
+              "value": "={{ { respuesta: $json.output, pedido: $('Datos del pedido').first().json.pedido } }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1392,
+        -16
+      ],
+      "id": "a65aeaa3-4a75-4658-b8cf-64d581dfdc27",
+      "name": "Salida OK"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "805dbbc3-d8f4-403b-9e61-c11e8dfd0a44",
+              "name": "status",
+              "value": "error",
+              "type": "string"
+            },
+            {
+              "id": "36c2f6b6-fac7-4b4d-9403-41a86c07f6bb",
+              "name": "message",
+              "value": "El Worker Pedido no pudo redactar la respuesta",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1392,
+        192
+      ],
+      "id": "2d5dd579-167a-4ea0-bb10-588c1a6c8e6c",
+      "name": "Salida error redacción"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "153455b8-4d52-4c41-86a5-1609e9bbaad6",
+              "name": "status",
+              "value": "error",
+              "type": "string"
+            },
+            {
+              "id": "874eedca-cce1-4f8b-be87-f514afa0b4af",
+              "name": "message",
+              "value": "={{ 'No se encontró el pedido número ' + $('Entrada del Worker').first().json.numero_pedido }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1120,
+        416
+      ],
+      "id": "06f6f9e3-7f17-4010-8db3-5f8c61f60781",
+      "name": "Salida no encontrado",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c8a9bc7e-8802-4a40-8eaa-4a051e078e20",
+              "leftValue": "={{ JSON.stringify($json).includes('404') }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        656,
+        512
+      ],
+      "id": "e6fbec4e-5c00-41c5-842c-d1fdc2e271f0",
+      "name": "¿Es 404?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ff6595fd-cd0b-4470-8f09-11aac821e52f",
+              "name": "status",
+              "value": "error",
+              "type": "string"
+            },
+            {
+              "id": "014ac704-56e4-47d4-a258-c845e8845139",
+              "name": "message",
+              "value": "TiendaNube no respondió o devolvió un error",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1120,
+        560
+      ],
+      "id": "1690d50f-d789-4218-904f-996c2904d2ea",
+      "name": "Salida error API",
+      "executeOnce": true
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Entrada del Worker": {
+      "main": [
+        [
+          {
+            "node": "¿Trae número?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Trae número?": {
+      "main": [
+        [
+          {
+            "node": "Buscar pedido en TiendaNube",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Salida sin número",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar pedido en TiendaNube": {
+      "main": [
+        [
+          {
+            "node": "¿Pedido encontrado?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Es 404?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Pedido encontrado?": {
+      "main": [
+        [
+          {
+            "node": "Datos del pedido",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Salida no encontrado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos del pedido": {
+      "main": [
+        [
+          {
+            "node": "Redactor pedido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Modelo redactor": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Redactor pedido",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redactor pedido": {
+      "main": [
+        [
+          {
+            "node": "Salida OK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Salida error redacción",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es 404?": {
+      "main": [
+        [
+          {
+            "node": "Salida no encontrado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Salida error API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "executionTimeout": 60,
+    "availableInMCP": false
+  },
+  "versionId": "9cfc27b7-7548-4b2f-bb13-2a2bb760e831",
+  "meta": {
+    "instanceId": "205aeb0b1f8d771a571fb699fa6e635d56e4bb38df60f23bba87870cb24dae08"
+  },
+  "nodeGroups": [],
+  "id": "LW4wDIt6ERLq7uDo",
+  "tags": []
+}

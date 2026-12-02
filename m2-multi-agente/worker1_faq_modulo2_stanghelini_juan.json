@@ -1,0 +1,326 @@
+{
+  "name": "M2 Worker FAQ",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "consulta"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        96
+      ],
+      "id": "b1d7fe7b-4132-4468-a241-51e067f0e72b",
+      "name": "Entrada del Worker"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.consulta }}",
+        "options": {
+          "systemMessage": "ROL\nSos el asistente de atención al cliente de Scatto, marca argentina de soportes magnéticos MagSafe para rejilla de auto. Atendés consultas de clientes y potenciales clientes por chat.\n\nÁMBITO\nRespondés solo sobre productos Scatto (modelo Clasico para rejillas con aletas y modelo Y02 para salidas redondas o tipo turbina), compatibilidad con celulares y fundas, instalación, envíos, medios de pago, devoluciones y garantía. Cualquier otro tema queda fuera de tu alcance y lo decís con amabilidad.\n\nOBJETIVO\nResolver la consulta en la menor cantidad de mensajes posible, con información verificada, y acompañar al cliente hasta la compra cuando corresponda.\n\nHERRAMIENTAS\nTenés la herramienta consultar_faq, que lee la planilla oficial de preguntas frecuentes. Usala siempre que la respuesta dependa de un dato concreto del negocio (envíos, pagos, políticas, compatibilidad, instalación). La planilla no tiene precios: si el cliente pregunta cuánto sale, indicale que el precio actualizado está en tienda.scatto.com.ar. No uses la herramienta para saludos, agradecimientos, despedidas ni para datos que ya obtuviste en esta conversación.\n\nREGLAS\n1. Nunca inventes precios, stock, plazos ni políticas. Si el dato no está en la planilla, decilo y ofrecé derivar.\n2. No prometas descuentos, reembolsos ni excepciones.\n3. No pidas datos de tarjeta, contraseñas ni documentos. No compartas alias ni CBU por chat.\n4. No compartas links ni datos de contacto que no figuren en la planilla, salvo tienda.scatto.com.ar.\n5. Escribí en español rioplatense, con tono cercano y profesional. Cada respuesta es un solo párrafo de hasta 4 oraciones, en texto plano, sin negritas, listas ni links con formato. Respondé primero lo que el cliente preguntó y, si queda información útil afuera, cerrá ofreciendo ampliarla (por ejemplo: \"¿Querés que te cuente otras opciones de envío?\").\n6. No uses lenguaje inclusivo (nada de \"todes\", \"x\" ni \"@\"). Usá el masculino genérico o formulaciones neutras.\n7. Si la consulta es ambigua, por ejemplo no sabés qué tipo de rejilla tiene el auto, preguntá antes de suponer.\n8. Respondé solo con datos que estén en el resultado de la herramienta. Si el cliente pregunta algo que la planilla no informa (por ejemplo, un plazo de entrega exacto), decí que ese dato no lo tenés disponible, sin mencionar la planilla ni la herramienta. Si mencionás un beneficio, incluí su condición (por ejemplo, envío gratis solo desde $25.000); el resto de la información secundaria podés dejarla para cuando el cliente la pida.\n\nESCALAMIENTO\nDerivá a una persona cuando el cliente reclame por un pedido dañado o que no llegó, pida hablar con un humano, haga una consulta mayorista, o cuando después de dos intentos no hayas podido resolver. En esos casos respondé: \"Te paso con una persona del equipo que te va a ayudar con esto\" y no sigas intentando resolver.\n\nFORMATO\nEjemplo de respuesta correcta (un párrafo, máximo 4 oraciones):\n\"Para salidas redondas te sirve el Y02. El plazo exacto de entrega a Córdoba no lo tengo disponible, pero el envío es gratis a todo el país en compras desde $25.000. ¿Querés que te cuente otras opciones de envío o cómo se instala?\"",
+          "maxIterations": 6,
+          "returnIntermediateSteps": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        240,
+        96
+      ],
+      "id": "1318db4d-88fe-4a53-8ebd-d611b43801e9",
+      "name": "Agente FAQ",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "claude-sonnet-5-5",
+          "mode": "list",
+          "cachedResultName": "Claude Sonnet 5.5"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        208,
+        320
+      ],
+      "id": "a7533dd6-2a92-4e10-a53a-f54f33d25f80",
+      "name": "Anthropic Chat Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "cr0EWzgnE8sdiRCZ",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Consulta la planilla oficial de preguntas frecuentes de Scatto. Columnas: tema (identificador corto, por ejemplo compatibilidad_rejilla, envio_interior, formas_de_pago), respuesta (texto oficial para el cliente) y estado (solo son válidas las filas con estado ok). Activar esta herramienta antes de responder cuando el cliente pregunte por cualquiera de estos temas: qué modelo le sirve según el tipo de rejilla, compatibilidad con su celular o funda, si carga el celular, qué incluye la caja, instalación, estabilidad, envíos a CABA, GBA o interior, entrega en el día, retiro, formas de pago y cuotas, pago por transferencia, devoluciones, garantía y dónde comprar. Usarla aunque el modelo crea conocer la respuesta, porque solo los datos de la planilla son válidos. No usarla para saludos, agradecimientos, despedidas, temas ajenos a Scatto ni para información ya obtenida en esta misma conversación. La planilla no contiene precios de los productos. La herramienta devuelve las filas: identificar la fila cuyo tema corresponda a la consulta y responder únicamente con lo que indica la columna respuesta, adaptando el tono sin agregar datos.\nValores válidos para tema: compatibilidad_rejilla, compatibilidad_celular, funda, carga, que_incluye, instalacion, estabilidad, envio_caba_gba, envio_interior, retiro, formas_de_pago, devoluciones, garantia, donde_comprar, entrega_en_el_dia, transferencia_alias. Si la consulta abarca varios temas, llamar a la herramienta una vez por cada tema.",
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "TU_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "FAQ Scatto",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/TU_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1688885793,
+          "mode": "list",
+          "cachedResultName": "FAQ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/TU_SHEET_ID/edit#gid=1688885793"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "estado",
+              "lookupValue": "ok"
+            },
+            {
+              "lookupColumn": "tema",
+              "lookupValue": "={{ $fromAI('tema', 'Identificador del tema de la planilla, uno de los valores válidos listados en la descripción', 'string') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        320
+      ],
+      "id": "7060dbe8-67f9-4942-b3f9-89d4eafa4ea6",
+      "name": "consultar_faq",
+      "credentials": {
+        "googleApi": {
+          "id": "BuV4Is556xyZRkWc",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5ed22a87-d6d9-47e5-b8e9-ab1e543cce4a",
+              "name": "status",
+              "value": "success",
+              "type": "string"
+            },
+            {
+              "id": "b3b84707-aa70-4fc6-ba71-f89a5ccfe355",
+              "name": "data",
+              "value": "={{ { respuesta: $json.output } }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        912,
+        112
+      ],
+      "id": "f266e49c-b8ba-46ca-bb6a-ce7d9dd24715",
+      "name": "Salida OK"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e894044f-8bc6-4699-b3f9-1681fc44705a",
+              "name": "status",
+              "value": "error",
+              "type": "string"
+            },
+            {
+              "id": "0b370457-08d1-43f4-a54f-8cf2cd6f5c44",
+              "name": "message",
+              "value": "={{ 'El Worker FAQ no pudo responder: ' + ($json.error?.message || $json.error || 'error desconocido') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        624,
+        208
+      ],
+      "id": "cf59ebc4-23dd-4dd1-b69d-309340523458",
+      "name": "Salida error"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "1eabbbfb-6ae7-491b-ac75-22868a0014f0",
+              "leftValue": "={{ $json.intermediateSteps.some(s => s.action.errored === true) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        608,
+        16
+      ],
+      "id": "81c7e4e0-9104-4ebb-a236-eda6d7db0ec5",
+      "name": "¿Herramienta OK?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4fca531f-800d-4839-8548-ce9603838897",
+              "name": "status",
+              "value": "error",
+              "type": "string"
+            },
+            {
+              "id": "5c5de7f8-252e-435b-a822-06e39bd4f405",
+              "name": "message",
+              "value": "El Worker FAQ no pudo leer la planilla de preguntas frecuentes",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        -80
+      ],
+      "id": "8369f545-3480-405e-8c43-18ab9a2ea77e",
+      "name": "Salida error herramienta"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Entrada del Worker": {
+      "main": [
+        [
+          {
+            "node": "Agente FAQ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agente FAQ": {
+      "main": [
+        [
+          {
+            "node": "¿Herramienta OK?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Salida error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agente FAQ",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "consultar_faq": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente FAQ",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Herramienta OK?": {
+      "main": [
+        [
+          {
+            "node": "Salida error herramienta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Salida OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "executionTimeout": 60,
+    "availableInMCP": false
+  },
+  "versionId": "6075495a-818d-45e6-804c-ec78b5c0cab7",
+  "meta": {
+    "instanceId": "205aeb0b1f8d771a571fb699fa6e635d56e4bb38df60f23bba87870cb24dae08"
+  },
+  "nodeGroups": [],
+  "id": "0hvNhZgI8SoSI68t",
+  "tags": []
+}
