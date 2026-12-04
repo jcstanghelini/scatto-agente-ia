@@ -49,6 +49,24 @@ Salida, igual para los dos Workers:
 
 Los Execute Workflow tienen **Wait For Sub-Workflow Completion** activado y cada Worker tiene **timeout de 60 segundos**.
 
+Salidas de contingencia reales:
+
+![Worker FAQ, error](capturas/14_worker_faq_error_json.png)
+
+![Worker Pedido, incomplete](capturas/15_worker_pedido_incomplete_json.png)
+
+## Configuración de los handoffs y del enrutamiento
+
+![Llamar Worker FAQ](capturas/13_execute_workflow_faq.png)
+
+![Llamar Worker Pedido](capturas/04_execute_workflow.png)
+
+| Captura | Muestra |
+|---|---|
+| [Reglas 1 y 2](capturas/16a_enrutador_reglas.png), [2 y 3](capturas/16b_enrutador_reglas.png), [3 y 4](capturas/16c_enrutador_reglas.png) | Las 4 reglas del Enrutador sobre `output.categoria` |
+| [Fallback](capturas/16d_enrutador_fallback.png) | Salida de respaldo `SIN_CATEGORIA` |
+| [Schema 1](capturas/17a_parser_schema.png), [Schema 2](capturas/17b_parser_schema.png) | JSON Schema del parser con el enum de categorías |
+
 ## Workers
 
 | Worker | Hace | Salidas |
