@@ -88,11 +88,11 @@ La casilla contacto@scatto.com.ar está en el hosting (DonWeb) y no admite OAuth
 
 ![Ejecución de un auto-reply](capturas/03_ejecucion_auto_reply.png)
 
-![Borrador en Gmail](capturas/04_borrador_gmail.png)
+![Borrador en Gmail](capturas/04_borrador_gmail_v2.png)
 
-![Contactos en HubSpot](capturas/05_hubspot_contactos.png)
+![Contactos en HubSpot](capturas/05_hubspot_contactos_v2.png)
 
-![Avisos en Slack](capturas/06_slack_avisos.png)
+![Avisos en Slack](capturas/06_slack_avisos_v2.png)
 
 Los mails de las capturas están difuminados.
 
