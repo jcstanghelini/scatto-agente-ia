@@ -94,7 +94,7 @@ La casilla contacto@scatto.com.ar está en el hosting (DonWeb) y no admite OAuth
 
 ![Avisos en Slack](capturas/06_slack_avisos.png)
 
-Los mails y datos personales de las capturas están difuminados.
+Los mails de las capturas están difuminados.
 
 ## Antes de importar
 
