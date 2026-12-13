@@ -1,0 +1,25 @@
+{
+  "display_information": {
+    "name": "Scatto Agente",
+    "description": "Avisos del agente de atención al cliente de Scatto"
+  },
+  "features": {
+    "bot_user": {
+      "display_name": "Scatto Agente",
+      "always_online": false
+    }
+  },
+  "oauth_config": {
+    "redirect_urls": [
+      "https://TU_DOMINIO_N8N/rest/oauth2-credential/callback"
+    ],
+    "scopes": {
+      "bot": ["chat:write", "channels:read"]
+    }
+  },
+  "settings": {
+    "org_deploy_enabled": false,
+    "socket_mode_enabled": false,
+    "token_rotation_enabled": false
+  }
+}

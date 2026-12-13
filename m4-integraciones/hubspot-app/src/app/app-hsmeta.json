@@ -1,0 +1,44 @@
+{
+  "uid": "scatto_hubspot_oauth_app",
+  "type": "app",
+  "config": {
+    "description": "Conecta el workflow M4 de n8n (agente de atención al cliente de Scatto) con los contactos de HubSpot.",
+    "name": "Scatto Agente n8n",
+    "distribution": "private",
+    "auth": {
+      "type": "oauth",
+      "redirectUrls": [
+        "https://TU_DOMINIO_N8N/rest/oauth2-credential/callback"
+      ],
+      "requiredScopes": [
+        "oauth",
+        "crm.lists.write",
+        "crm.objects.contacts.read",
+        "crm.objects.contacts.write",
+        "crm.objects.companies.read",
+        "crm.objects.companies.write",
+        "crm.objects.deals.read",
+        "crm.objects.deals.write",
+        "crm.objects.owners.read",
+        "crm.schemas.companies.read",
+        "crm.schemas.contacts.read",
+        "crm.schemas.deals.read",
+        "forms"
+      ],
+      "optionalScopes": [],
+      "conditionallyRequiredScopes": []
+    },
+    "permittedUrls": {
+      "fetch": [
+        "https://api.hubapi.com"
+      ],
+      "iframe": [],
+      "img": []
+    },
+    "support": {
+      "supportEmail": "contacto@scatto.com.ar",
+      "documentationUrl": "https://scatto.com.ar",
+      "supportUrl": "https://scatto.com.ar"
+    }
+  }
+}

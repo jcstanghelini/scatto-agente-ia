@@ -9,7 +9,7 @@ Es el proyecto integrador de la carrera **AI Automation Avanzado** de Coderhouse
 | M1 | Agente base: Chat Trigger, AI Agent con System Prompt, 1 tool y log de observabilidad | [`m1-agente-base`](m1-agente-base/) | Entregado |
 | M2 | Multi agente: Manager que clasifica y delega en dos Workers como sub workflows | [`m2-multi-agente`](m2-multi-agente/) | Entregado |
 | M3 | Memoria persistente en Airtable por Session_ID y resumen automático de conversaciones largas | [`m3-memoria`](m3-memoria/) | Entregado |
-| M4 | Integraciones reales vía OAuth2 (WhatsApp, CRM, calendario) | `m4-integraciones` | Pendiente |
+| M4 | Canal de mail con integraciones OAuth2: Gmail, HubSpot y Slack | [`m4-integraciones`](m4-integraciones/) | Entregado |
 | M5 | RAG con base documental | `m5-rag` | Pendiente |
 | M6 | Voz (STT / TTS) | `m6-voz` | Pendiente |
 | M11 | Proyecto Final Integrador | `final` | Pendiente |
@@ -22,6 +22,7 @@ Es el proyecto integrador de la carrera **AI Automation Avanzado** de Coderhouse
 | Modelos | Claude Haiku 5.5 para clasificar (Manager) y Claude Sonnet 5.5 en los agentes que redactan y usan herramientas (M1 y Workers), vía nodo Anthropic Chat Model |
 | Base de conocimiento | Google Sheets ("FAQ Scatto", columnas tema, respuesta, estado) |
 | Pedidos | API de TiendaNube |
+| Integraciones | Desde M4: Gmail (borradores), HubSpot (CRM) y Slack (avisos al equipo), todas por OAuth2 |
 | Memoria | Desde M3: Airtable (tabla Memoria, una fila por Session_ID) y resumen con Claude Haiku 5.5 |
 | Observabilidad | M1: Gmail por cada ejecución. Desde M2: pestaña Log en Google Sheets y Gmail solo para avisos al supervisor |
 
