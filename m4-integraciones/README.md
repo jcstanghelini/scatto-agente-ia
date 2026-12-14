@@ -100,6 +100,7 @@ Los mails de las capturas están difuminados.
 
 | Dónde | Qué completar |
 |---|---|
+| `slack-app-manifest.json` y `hubspot-app/src/app/app-hsmeta.json` | Reemplazar `TU_DOMINIO_N8N` por el dominio público de tu n8n, el mismo que muestra la credencial en **OAuth Redirect URL**. Ejemplo: si n8n está en `https://mi-n8n.ngrok-free.dev`, la URL queda `https://mi-n8n.ngrok-free.dev/rest/oauth2-credential/callback` |
 | Mail entrante | Credencial Gmail OAuth2 propia y la dirección del filtro `to:` |
 | Buscar, Actualizar y Crear contacto | Credencial HubSpot OAuth2 (app creada con la CLI, ver arriba) |
 | Aviso en Slack | Credencial Slack OAuth2 (app creada con el manifest) y el ID del canal |
